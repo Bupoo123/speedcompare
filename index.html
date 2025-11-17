@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>站点访问速度对比小工具</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 900px;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 18px;
+      padding: 24px 24px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 span.logo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.7);
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 14px;
+      padding: 14px 14px 16px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+    }
+    .card-header {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e5e7eb;
+    }
+    label span.badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.6);
+      color: #bfdbfe;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    input[type="text"]::placeholder {
+      color: #6b7280;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.5);
+      background: #020617;
+    }
+    .hint {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0 12px;
+      flex-wrap: wrap;
+    }
+    .controls .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 12px 30px rgba(22, 163, 74, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+    button:not(:disabled):active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #9ca3af;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      box-shadow: none;
+      padding-inline: 14px;
+    }
+    .btn-secondary:not(:disabled):hover {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .results {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .results-card {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 14px;
+      padding: 12px 14px 14px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      font-size: 12px;
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+    }
+    .results-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .results-card-header span.url-label {
+      font-weight: 600;
+      color: #e5e7eb;
+      word-break: break-all;
+    }
+    .results-card-header span.tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+    .log {
+      flex: 1;
+      overflow: auto;
+      margin-top: 4px;
+      padding-top: 2px;
+      border-top: 1px dashed rgba(55, 65, 81, 0.8);
+      scrollbar-width: thin;
+      scrollbar-color: #4b5563 transparent;
+    }
+    .log-line {
+      margin: 2px 0;
+      white-space: nowrap;
+    }
+    .log-line.ok {
+      color: #bbf7d0;
+    }
+    .log-line.err {
+      color: #fecaca;
+    }
+    .summary {
+      font-size: 11px;
+      margin-top: 6px;
+      color: #9ca3af;
+    }
+    .summary strong {
+      color: #e5e7eb;
+    }
+    .winner-banner {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.25), transparent 55%);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #bbf7d0;
+    }
+    .winner-banner span.dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.9);
+    }
+    .winner-banner span.url {
+      color: #dcfce7;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .winner-banner span.value {
+      color: #bbf7d0;
+    }
+    .footer-note {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #6b7280;
+      line-height: 1.4;
+    }
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+      .app {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>
+      <span class="logo-dot"></span>
+      站点访问速度对比小工具
+    </h1>
+    <div class="subtitle">
+      用来对比两个站点的首包响应速度，比如
+      <code>https://bupoo123.github.io/ConfPic-Manager/</code>
+      和
+      <code>https://confpic-manager.pages.dev/</code>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-header">
+          <label for="urlA">地址 A</label>
+          <span class="badge">例如 GitHub Pages</span>
+        </div>
+        <input
+          id="urlA"
+          type="text"
+          placeholder="https://bupoo123.github.io/ConfPic-Manager/"
+          value="https://bupoo123.github.io/ConfPic-Manager/"
+        />
+        <div class="hint">
+          建议填完整的 <code>https://</code> 开头网址。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <label for="urlB">地址 B</label>
+          <span class="badge">例如 Cloudflare Pages</span>
+        </div>
+        <input
+          id="urlB"
+          type="text"
+          placeholder="https://confpic-manager.pages.dev/"
+          value="https://confpic-manager.pages.dev/"
+        />
+        <div class="hint">
+          会分别对 A / B 进行多次请求并统计耗时。
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="field-inline">
+        <label for="times">每个地址测试次数：</label>
+        <input id="times" type="number" min="1" max="20" value="5" style="width: 60px;" />
+      </div>
+      <button id="startBtn">
+        <span>⚡ 开始测试</span>
+      </button>
+      <button id="resetBtn" class="btn-secondary">
+        清空结果
+      </button>
+    </div>
+
+    <div class="results">
+      <div class="results-card">
+        <div class="results-card-header">
+          <span class="url-label" id="labelA">地址 A</span>
+          <span class="tag">结果</span>
+        </div>
+        <div class="summary" id="summaryA">尚未测试。</div>
+        <div class="log" id="logA"></div>
+      </div>
+
+      <div class="results-card">
+        <div class="results-card-header">
+          <span class="url-label" id="labelB">地址 B</span>
+          <span class="tag">结果</span>
+        </div>
+        <div class="summary" id="summaryB">尚未测试。</div>
+        <div class="log" id="logB"></div>
+      </div>
+    </div>
+
+    <div id="winner" class="winner-banner" style="display: none;">
+      <span class="dot"></span>
+      <span id="winnerText"></span>
+    </div>
+
+    <div class="footer-note">
+      小提示：<br />
+      1）为了避免缓存，每次请求会自动加随机参数；<br />
+      2）由于跨域限制，只能粗略比较首包响应时间（ms），无法精确计算带宽；<br />
+      3）建议多测几次、不同时间段各测一遍，结果更有参考价值。
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const urlAInput = $("urlA");
+    const urlBInput = $("urlB");
+    const timesInput = $("times");
+    const startBtn = $("startBtn");
+    const resetBtn = $("resetBtn");
+    const logA = $("logA");
+    const logB = $("logB");
+    const summaryA = $("summaryA");
+    const summaryB = $("summaryB");
+    const labelA = $("labelA");
+    const labelB = $("labelB");
+    const winnerBox = $("winner");
+    const winnerText = $("winnerText");
+
+    function appendLog(logEl, text, type = "") {
+      const line = document.createElement("div");
+      line.className = "log-line" + (type ? " " + type : "");
+      line.textContent = text;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function sanitizeUrl(url) {
+      return url.trim();
+    }
+
+    async function measureUrl(url, n, logEl, summaryEl) {
+      const cleanUrl = sanitizeUrl(url);
+      summaryEl.textContent = "正在测试…";
+      logEl.innerHTML = "";
+
+      const times = [];
+      for (let i = 0; i < n; i++) {
+        const runIndex = i + 1;
+        appendLog(logEl, `第 ${runIndex} 次请求…`);
+        const start = performance.now();
+        const cacheBuster = (cleanUrl.includes("?") ? "&" : "?") + "_t=" + Date.now() + "_" + Math.random();
+        try {
+          // 使用 no-store 减少缓存影响；no-cors 方便跨域请求但无法访问响应内容
+          await fetch(cleanUrl + cacheBuster, {
+            cache: "no-store",
+            mode: "no-cors"
+          });
+          const duration = performance.now() - start;
+          times.push(duration);
+          appendLog(
+            logEl,
+            `✅ 第 ${runIndex} 次：${duration.toFixed(1)} ms`,
+            "ok"
+          );
+        } catch (err) {
+          const duration = performance.now() - start;
+          appendLog(
+            logEl,
+            `❌ 第 ${runIndex} 次请求失败（约 ${duration.toFixed(1)} ms）：${err}`,
+            "err"
+          );
+        }
+      }
+
+      if (!times.length) {
+        summaryEl.innerHTML = "所有请求均失败，无法统计。";
+        return null;
+      }
+
+      const sum = times.reduce((a, b) => a + b, 0);
+      const avg = sum / times.length;
+      const min = Math.min(...times);
+      const max = Math.max(...times);
+
+      summaryEl.innerHTML =
+        `共成功 ${times.length} 次请求。` +
+        `<br><strong>平均：</strong>${avg.toFixed(1)} ms` +
+        `，<strong>最快：</strong>${min.toFixed(1)} ms` +
+        `，<strong>最慢：</strong>${max.toFixed(1)} ms`;
+
+      return { avg, min, max, count: times.length };
+    }
+
+    async function run() {
+      const urlA = urlAInput.value;
+      const urlB = urlBInput.value;
+      let times = parseInt(timesInput.value, 10);
+
+      if (!urlA || !urlB) {
+        alert("请先填写地址 A 和地址 B。");
+        return;
+      }
+      if (!Number.isFinite(times) || times <= 0) {
+        times = 5;
+        timesInput.value = 5;
+      } else if (times > 20) {
+        times = 20;
+        timesInput.value = 20;
+      }
+
+      startBtn.disabled = true;
+      winnerBox.style.display = "none";
+      winnerText.textContent = "";
+
+      labelA.textContent = "地址 A: " + urlA.trim();
+      labelB.textContent = "地址 B: " + urlB.trim();
+
+      try {
+        const resultA = await measureUrl(urlA, times, logA, summaryA);
+        const resultB = await measureUrl(urlB, times, logB, summaryB);
+
+        if (resultA && resultB) {
+          const diff = resultA.avg - resultB.avg;
+          const faster =
+            diff > 0
+              ? { name: "地址 B", url: urlB.trim(), avg: resultB.avg }
+              : { name: "地址 A", url: urlA.trim(), avg: resultA.avg };
+
+          const slower =
+            diff > 0
+              ? { name: "地址 A", avg: resultA.avg }
+              : { name: "地址 B", avg: resultB.avg };
+
+          const percent =
+            Math.abs(diff) / ((resultA.avg + resultB.avg) / 2) * 100;
+
+          winnerBox.style.display = "flex";
+          winnerText.innerHTML =
+            `<span>平均响应时间对比结果：</span>` +
+            `<span class="url">${faster.name}</span>` +
+            `<span class="value">（${faster.url}）</span>` +
+            `<span> 更快，平均约 </span>` +
+            `<span class="value">${faster.avg.toFixed(1)} ms</span>` +
+            `<span>；另一侧约 </span>` +
+            `<span class="value">${slower.avg.toFixed(1)} ms</span>` +
+            `<span>，差异约 </span>` +
+            `<span class="value">${percent.toFixed(1)}%</span>`;
+        }
+      } finally {
+        startBtn.disabled = false;
+      }
+    }
+
+    startBtn.addEventListener("click", run);
+
+    resetBtn.addEventListener("click", () => {
+      logA.innerHTML = "";
+      logB.innerHTML = "";
+      summaryA.textContent = "尚未测试。";
+      summaryB.textContent = "尚未测试。";
+      winnerBox.style.display = "none";
+      winnerText.textContent = "";
+    });
+  </script>
+</body>
+</html>
+
